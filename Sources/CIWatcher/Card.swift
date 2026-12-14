@@ -1,5 +1,6 @@
 import AppKit
 import CIWatcherCore
+import CoreText
 import SwiftUI
 
 extension RunGroup {
@@ -28,29 +29,58 @@ extension RunGroup {
     }
 }
 
+@MainActor
+private enum CardStyle {
+    private static let primary = NSColor(srgbRed: 225 / 255, green: 233 / 255, blue: 247 / 255, alpha: 1)
+    private static let interFamily = ["Inter", "Inter Variable"].first(where: NSFontManager.shared.availableFontFamilies.contains)
+    static let text = Color(nsColor: primary)
+    static let owner = readable(NSColor(srgbRed: 86 / 255, green: 104 / 255, blue: 143 / 255, alpha: 1))
+    static let secondary = readable(NSColor(srgbRed: 157 / 255, green: 176 / 255, blue: 211 / 255, alpha: 1))
+    static let accent = Color(red: 125 / 255, green: 152 / 255, blue: 1)
+    // A light tint over the native blur matches Agent Monitor at 90% transparency.
+    static let tint = Color(red: 23 / 255, green: 34 / 255, blue: 63 / 255).opacity(0.05)
+    static let textShadow = Color.black.opacity(0.5)
+
+    static let captionFont = font(10, .bold)
+    static let titleFont = font(14, .bold)
+    static let detailFont = font(12, .semibold)
+    static let timeFont = font(11, .semibold).monospacedDigit()
+
+    private static func readable(_ color: NSColor) -> Color {
+        Color(nsColor: color.blended(withFraction: 0.65, of: primary) ?? color)
+    }
+
+    private static func font(_ size: CGFloat, _ weight: NSFont.Weight) -> Font {
+        if let interFamily,
+           let inter = NSFont(descriptor: NSFontDescriptor(fontAttributes: [
+               .family: interFamily,
+               .traits: [NSFontDescriptor.TraitKey.weight: weight.rawValue]
+           ]), size: size) {
+            return Font(inter as CTFont)
+        }
+        return Font(NSFont.systemFont(ofSize: size, weight: weight) as CTFont)
+    }
+}
+
 private struct CardContent: View {
     let group: RunGroup
     let now: Date
 
-    private let text = Color(red: 225 / 255, green: 233 / 255, blue: 247 / 255)
-    private let owner = Color(red: 86 / 255, green: 104 / 255, blue: 143 / 255)
-    private let accent = Color(red: 125 / 255, green: 152 / 255, blue: 1)
-    private let secondary = Color(red: 157 / 255, green: 176 / 255, blue: 211 / 255)
     private var state: Color { Color(nsColor: group.markColor) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(group.owner).font(.system(size: 10, weight: .semibold)).foregroundStyle(owner)
-                    Text(group.repo).font(.system(size: 15, weight: .bold)).foregroundStyle(text)
+                    label(group.owner, font: CardStyle.captionFont, color: CardStyle.owner)
+                    label(group.repo, font: CardStyle.titleFont, color: CardStyle.text)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 4) {
                     Image(systemName: group.outcomeSymbol)
-                    Text(group.elapsed(at: now)).monospacedDigit()
+                        .font(.system(size: 11, weight: .semibold))
+                    label(group.elapsed(at: now), font: CardStyle.timeFont, color: state)
                 }
-                .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(state)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
@@ -66,18 +96,16 @@ private struct CardContent: View {
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
                 Spacer(minLength: 3)
-                Text(group.workflowNames)
-                    .font(.system(size: 11))
-                    .foregroundStyle(secondary)
+                label(group.workflowNames, font: CardStyle.detailFont, color: CardStyle.secondary)
                     .multilineTextAlignment(.trailing)
             }
         }
         .lineLimit(1)
         .padding(EdgeInsets(top: 13, leading: 14, bottom: 14, trailing: 14))
         .frame(width: 232, alignment: .leading)
-        .background(Color(red: 23 / 255, green: 34 / 255, blue: 63 / 255).opacity(0.7))
+        .background(CardStyle.tint, in: RoundedRectangle(cornerRadius: 16))
         .overlay {
-            RoundedRectangle(cornerRadius: 16).strokeBorder(accent.opacity(0.16), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 16).strokeBorder(CardStyle.accent.opacity(0.16), lineWidth: 1)
         }
     }
 
@@ -85,12 +113,17 @@ private struct CardContent: View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(accent)
+                .foregroundStyle(CardStyle.accent)
                 .frame(width: 14)
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(text)
+            label(title, font: CardStyle.detailFont, color: CardStyle.text)
         }
+    }
+
+    private func label(_ text: String, font: Font, color: Color) -> some View {
+        Text(text)
+            .font(font)
+            .foregroundStyle(color)
+            .shadow(color: CardStyle.textShadow, radius: 2)
     }
 }
 
@@ -113,7 +146,7 @@ final class HoverCard {
                         backing: .buffered, defer: false)
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
         panel.level = .popUpMenu
@@ -196,7 +229,7 @@ final class HoverCard {
             content.rootView = view
         } else {
             let host = NSHostingView(rootView: view)
-            blur.addSubview(host)
+            container.addSubview(host)
             content = host
         }
     }

@@ -29,8 +29,13 @@ The installer places `CIWatcher.app` in `~/Applications` and links `ci-watcher` 
 | --- | --- |
 | `ci-watcher` | Start the menu bar app |
 | `ci-watcher stop` | Quit the installed app |
+| `ci-watcher always-on on` | Start CI Watcher now and at every login |
+| `ci-watcher always-on off` | Turn off automatic startup and quit the app |
+| `ci-watcher always-on status` | Show whether automatic startup is enabled |
 | `ci-watcher update` | Install the latest GitHub release and restart the app if it was running |
 | `ci-watcher --version` | Print the installed version |
+
+Always-on runs CI Watcher as a macOS login agent. It stays active after you close Terminal and restarts if it crashes. The login agent uses the GitHub CLI credential stored in your Keychain. Use `ci-watcher stop` to quit for the current session while keeping automatic startup enabled.
 
 ## Use the menu bar
 
@@ -39,7 +44,7 @@ The installer places `CIWatcher.app` in `~/Applications` and links `ci-watcher` 
 | 🟡 Yellow | At least one workflow run is queued or working |
 | 🟢 Mint | All included runs finished. The card shows success, failure, or cancellation. |
 
-Hover to see the repository, time, branch, trigger, and names of the included workflows. Left-click to open the group in your browser and dismiss it if finished. Right-click or Control-click to dismiss it in either state. A rerun or a new run on the commit can bring the mark back.
+Hover to see the repository, time, branch, trigger, and names of the included workflows in a translucent card. The card uses Inter when available and otherwise uses the macOS system font. Left-click to open the group in your browser and dismiss it if finished. Right-click or Control-click to dismiss it in either state. A rerun or a new run on the commit can bring the mark back.
 
 Finished groups remain visible for up to five minutes after their last GitHub update. The menu bar space disappears when there are no groups to show.
 
