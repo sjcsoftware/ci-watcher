@@ -46,7 +46,7 @@ Always-on runs CI Watcher as a macOS login agent. It stays active after you clos
 
 Hover to see the repository, time, branch, trigger, and names of the included workflows in a translucent card. The card uses Inter when available and otherwise uses the macOS system font. Left-click to open the group in your browser and dismiss it if finished. Right-click or Control-click to dismiss it in either state. A rerun or a new run on the commit can bring the mark back.
 
-Finished groups remain visible for up to five minutes after their last GitHub update. The menu bar space disappears when there are no groups to show.
+Finished groups disappear five minutes after their last GitHub update, even between polls. The menu bar space disappears when there are no groups to show.
 
 ### Browser tabs
 

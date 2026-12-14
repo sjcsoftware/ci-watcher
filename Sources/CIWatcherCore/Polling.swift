@@ -155,6 +155,7 @@ public final class StripState {
     private var raw: [RunGroup] = []
     private var dismissed: [String: [String: Int]]
     public private(set) var visible: [RunGroup] = []
+    public var nextExpiration: Date? { visible.compactMap(\.expiresAt).min() }
     public var onRender: (([RunGroup]) -> Void)?
 
     public init(defaults: UserDefaults = .standard, key: String = "dismissedRevisions",

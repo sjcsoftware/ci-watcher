@@ -73,6 +73,37 @@ import Testing
     #expect(await log.recentEntries().count == 1)
 }
 
+@Test @MainActor func expirationAndSecondaryClicksOnlyRemoveTheAffectedMarks() {
+    let clock = TestClock()
+    let state = StripState(defaults: isolatedDefaults(), clock: clock)
+    let working = fixtureGroups([fixtureRun()])[0]
+    let firstDone = fixtureGroups([
+        fixtureRun(id: 2, status: "completed", sha: "finished-one", created: -400, updated: -280)
+    ])[0]
+    let lastDone = fixtureGroups([
+        fixtureRun(id: 3, status: "completed", sha: "finished-two", created: -350, updated: -260)
+    ])[0]
+    let snapshot = [firstDone, lastDone, working]
+    state.apply(.snapshot(snapshot))
+    #expect(state.visible == snapshot)
+    #expect(state.nextExpiration == epoch.addingTimeInterval(20))
+
+    clock.advance(20)
+    state.apply(.renderCached)
+    #expect(state.visible == snapshot)
+    clock.advance(1)
+    state.apply(.renderCached)
+    #expect(state.visible == [lastDone, working])
+    #expect(state.nextExpiration == epoch.addingTimeInterval(40))
+
+    #expect(state.click(lastDone.identity, .secondary) == nil)
+    #expect(state.visible == [working])
+    #expect(state.nextExpiration == nil)
+    #expect(state.click(working.identity, .secondary) == nil)
+    state.apply(.snapshot(snapshot))
+    #expect(state.visible.isEmpty)
+}
+
 @Test @MainActor func pullLookupCachesRawEntriesAndFiltersForLatestEvent() async {
     let repo = "owner/repo"
     let ref = fixtureRun(id: 3, sha: "embedded123", branch: "topic", pulls: [(1, repo)])

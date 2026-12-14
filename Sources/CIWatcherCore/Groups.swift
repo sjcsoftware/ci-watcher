@@ -113,6 +113,7 @@ public struct RunGroup: Equatable, Sendable {
     public var branch: String { runs.last?.headBranch ?? "" }
     public var event: String { runs.last?.event ?? "" }
     public var isWorking: Bool { state == .working }
+    public var expiresAt: Date? { isWorking ? nil : end.addingTimeInterval(300) }
     public var owner: String { String(repository.fullName.split(separator: "/").first ?? "") }
     public var repo: String { String(repository.fullName.split(separator: "/").last ?? "") }
     public var isPullEvent: Bool { event.hasPrefix("pull_request") }
@@ -160,7 +161,7 @@ public struct RunGroup: Equatable, Sendable {
     }
 
     public func isVisible(at now: Date) -> Bool {
-        isWorking || now.timeIntervalSince(end) <= 300
+        expiresAt.map { now <= $0 } ?? true
     }
 
     public func elapsed(at now: Date) -> String {
