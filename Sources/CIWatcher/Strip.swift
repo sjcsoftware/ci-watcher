@@ -15,8 +15,9 @@ final class WatcherApp: NSObject, NSApplicationDelegate {
 
     override init() {
         let clock = SystemWatcherClock()
-        state = StripState(clock: clock)
-        coordinator = PollCoordinator(client: GitHubAPI(), clock: clock)
+        let ignored = IgnoredRepositories.currentUser
+        state = StripState(clock: clock, ignoredRepositories: ignored)
+        coordinator = PollCoordinator(client: GitHubAPI(), clock: clock, ignoredRepositories: ignored)
         hover = HoverCard(clock: clock)
         super.init()
     }

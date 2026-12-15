@@ -27,6 +27,7 @@ public actor PollCoordinator {
     private let client: any GitHubClient
     private let clock: any WatcherClock
     private let log: DiagnosticLog
+    private let ignoredRepositories: IgnoredRepositories?
     private var running = false
     private var rawGroups: [RunGroup] = []
     private var discovered: [Repository] = []
@@ -35,10 +36,11 @@ public actor PollCoordinator {
     private var pullCache: [PullKey: [PullRequest]] = [:]
 
     public init(client: any GitHubClient, clock: any WatcherClock = SystemWatcherClock(),
-                log: DiagnosticLog = DiagnosticLog()) {
+                log: DiagnosticLog = DiagnosticLog(), ignoredRepositories: IgnoredRepositories? = nil) {
         self.client = client
         self.clock = clock
         self.log = log
+        self.ignoredRepositories = ignoredRepositories
     }
 
     public func run(publish: @escaping @MainActor @Sendable (PollUpdate) -> Void) async {
@@ -68,9 +70,10 @@ public actor PollCoordinator {
     }
 
     public static func selectRepositories(_ repositories: [Repository], retaining groups: [RunGroup],
-                                          now: Date) -> [Repository] {
+                                          now: Date, ignoring ignored: Set<String> = []) -> [Repository] {
         let eligible = repositories.filter { repo in
-            !repo.archived && (repo.pushedAt.map { now.timeIntervalSince($0) < 259_200 } ?? false)
+            !repo.archived && !ignored.contains(repo.fullName.lowercased())
+                && (repo.pushedAt.map { now.timeIntervalSince($0) < 259_200 } ?? false)
         }
         var result = Array(eligible.prefix(15))
         var names = Set(result.map { $0.fullName.lowercased() })
@@ -79,7 +82,7 @@ public actor PollCoordinator {
         for group in groups {
             let key = group.repository.fullName.lowercased()
             let repo = discovered[key] ?? group.repository
-            if !repo.archived && names.insert(key).inserted { result.append(repo) }
+            if !repo.archived && !ignored.contains(key) && names.insert(key).inserted { result.append(repo) }
         }
         return result
     }
@@ -91,7 +94,8 @@ public actor PollCoordinator {
             discovered = try await client.repositories()
             lastDiscovery = now
         }
-        watched = Self.selectRepositories(discovered, retaining: rawGroups, now: now)
+        watched = Self.selectRepositories(discovered, retaining: rawGroups, now: now,
+                                          ignoring: ignoredRepositories?.names ?? [])
         await client.retainRunCaches(for: Set(watched.map(\.fullName)))
         var groups = try await fetchGroups(for: watched, login: login, now: now)
         for index in groups.indices where groups[index].needsPullLookup {
@@ -152,6 +156,7 @@ public final class StripState {
     private let defaults: UserDefaults
     private let key: String
     private let clock: any WatcherClock
+    private let ignoredRepositories: IgnoredRepositories?
     private var raw: [RunGroup] = []
     private var dismissed: [String: [String: Int]]
     public private(set) var visible: [RunGroup] = []
@@ -159,10 +164,11 @@ public final class StripState {
     public var onRender: (([RunGroup]) -> Void)?
 
     public init(defaults: UserDefaults = .standard, key: String = "dismissedRevisions",
-                clock: any WatcherClock = SystemWatcherClock()) {
+                clock: any WatcherClock = SystemWatcherClock(), ignoredRepositories: IgnoredRepositories? = nil) {
         self.defaults = defaults
         self.key = key
         self.clock = clock
+        self.ignoredRepositories = ignoredRepositories
         self.dismissed = defaults.dictionary(forKey: key) as? [String: [String: Int]] ?? [:]
     }
 
@@ -192,7 +198,11 @@ public final class StripState {
 
     private func render() {
         let now = clock.now
-        visible = raw.filter { $0.isVisible(at: now) && dismissed[$0.id]?[$0.sha] != $0.revision }
+        let ignored = ignoredRepositories?.names ?? []
+        visible = raw.filter {
+            !ignored.contains($0.repository.fullName.lowercased())
+                && $0.isVisible(at: now) && dismissed[$0.id]?[$0.sha] != $0.revision
+        }
         onRender?(visible)
     }
 

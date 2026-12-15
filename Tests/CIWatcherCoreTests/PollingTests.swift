@@ -10,8 +10,41 @@ import Testing
     let retained = [capped[16], gone].flatMap { fixtureGroups([fixtureRun()], repo: $0) }
     let result = PollCoordinator.selectRepositories([archived, old] + capped, retaining: retained, now: epoch)
     #expect(result == Array(capped.prefix(15)) + [capped[16], gone])
+    let filtered = PollCoordinator.selectRepositories([archived, old] + capped, retaining: retained, now: epoch,
+                                                       ignoring: [capped[0].fullName, capped[16].fullName, gone.fullName])
+    #expect(filtered == Array(capped[1...15]))
     #expect(gone.branch == "trunk")
     #expect(capped[0].branch == "main")
+}
+
+@Test @MainActor func repositoryCommandsAffectPollingAndCachedMarks() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let ignored = IgnoredRepositories(directory: directory)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let fork = Repository(fullName: "Me/Project", pushedAt: epoch)
+    let upstream = Repository(fullName: "upstream/project", pushedAt: epoch)
+    let scheduled = fixtureRun(event: "schedule")
+    let fixture = FixtureGitHub(repoPages: [[fork, upstream]], runPages: [
+        fork.fullName: [[scheduled]], upstream.fullName: [[fixtureRun()]]
+    ], failingRunCalls: [3])
+    let clock = TestClock(polls: 4)
+    let state = StripState(defaults: isolatedDefaults(), clock: clock, ignoredRepositories: ignored)
+    let coordinator = PollCoordinator(client: fixture, clock: clock, ignoredRepositories: ignored)
+    var visible: [Set<String>] = []
+    await coordinator.run { update in
+        state.apply(update)
+        visible.append(Set(state.visible.map(\.repository.fullName)))
+        do {
+            if visible.count == 1 { try ignored.setIgnored(true, repository: "ME/project") }
+            if visible.count == 3 { try ignored.setIgnored(false, repository: "me/PROJECT") }
+        } catch {
+            Issue.record(error)
+        }
+    }
+    #expect(visible == [[fork.fullName, upstream.fullName], [upstream.fullName],
+                        [upstream.fullName], [fork.fullName, upstream.fullName]])
+    #expect(await fixture.calls.filter { $0 == fork.fullName }.count == 2)
+    #expect(await fixture.retentions[1] == [upstream.fullName])
 }
 
 @Test @MainActor func activeCadenceAndRetentionSurviveDismissal() async {

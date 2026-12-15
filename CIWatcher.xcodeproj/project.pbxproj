@@ -140,9 +140,9 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Resources/CIWatcher.entitlements;
 				CODE_SIGN_IDENTITY = "-";
-				CURRENT_PROJECT_VERSION = 1.1.1;
+				CURRENT_PROJECT_VERSION = 1.2.0;
 				INFOPLIST_FILE = Resources/Info.plist;
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.sjcsoftware.ci-watcher";
 				PRODUCT_NAME = CIWatcher;
 			};
@@ -153,9 +153,9 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Resources/CIWatcher.entitlements;
 				CODE_SIGN_IDENTITY = "-";
-				CURRENT_PROJECT_VERSION = 1.1.1;
+				CURRENT_PROJECT_VERSION = 1.2.0;
 				INFOPLIST_FILE = Resources/Info.plist;
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.sjcsoftware.ci-watcher";
 				PRODUCT_NAME = CIWatcher;
 			};

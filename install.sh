@@ -188,6 +188,13 @@ case "${1:-}" in
     stop) stop_app ;;
     --version) plist "$app" CFBundleShortVersionString ;;
     start) start_app ;;
+    ignore|blacklist|allow)
+        if [[ ! -x "$executable" ]]; then
+            printf 'Install CI Watcher before changing ignored repositories.\n' >&2
+            exit 1
+        fi
+        exec "$executable" "$@"
+        ;;
     always-on)
         case "${2:-status}" in
             on|off) with_app_lock set_always_on "$2" ;;
@@ -199,5 +206,5 @@ case "${1:-}" in
     "")
         if [[ "$(basename "$0")" == ci-watcher ]]; then start_app; else with_app_lock install_latest; fi
         ;;
-    *) printf 'Usage: ci-watcher [start|stop|update|always-on [on|off|status]|--version]\n' >&2; exit 2 ;;
+    *) printf 'Usage: ci-watcher [start|stop|update|always-on [on|off|status]|ignore OWNER/REPO|blacklist OWNER/REPO|allow OWNER/REPO|--version]\n' >&2; exit 2 ;;
 esac

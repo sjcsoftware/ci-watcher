@@ -32,10 +32,14 @@ The installer places `CIWatcher.app` in `~/Applications` and links `ci-watcher` 
 | `ci-watcher always-on on` | Start CI Watcher now and at every login |
 | `ci-watcher always-on off` | Turn off automatic startup and quit the app |
 | `ci-watcher always-on status` | Show whether automatic startup is enabled |
+| `ci-watcher ignore OWNER/REPO` | Suppress all workflow marks for a repository. `blacklist` is an alias. |
+| `ci-watcher allow OWNER/REPO` | Resume watching an ignored repository |
 | `ci-watcher update` | Install the latest GitHub release and restart the app if it was running |
 | `ci-watcher --version` | Print the installed version |
 
 Always-on runs CI Watcher as a macOS login agent. It stays active after you close Terminal and restarts if it crashes. The login agent uses the GitHub CLI credential stored in your Keychain. Use `ci-watcher stop` to quit for the current session while keeping automatic startup enabled.
+
+CI Watcher watches eligible repositories by default. To silence a fork, run `ci-watcher ignore chaseungjoon/pytorch`. Repository names are case-insensitive. Changes take effect on the next poll and persist across restarts and updates.
 
 ## Use the menu bar
 
